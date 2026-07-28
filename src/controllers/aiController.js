@@ -6,29 +6,33 @@ export const chatWithAI = async (req, res) => {
   try {
     const { question, bookId, currentPage } = req.body;
 
-    if (!question || !bookId) {
-      return res.status(400).json({
-        success: false,
-        message: "السؤال ورقم الكتاب مطلوبان",
-      });
+    if (!question) {
+      return res.status(400).json({ success: false, message: "السؤال مطلوب" });
     }
 
-    const book = await Book.findById(bookId);
+    let systemPrompt;
+    let book = null;
 
-    if (!book) {
-      return res.status(404).json({
-        success: false,
-        message: "الكتاب غير موجود",
-      });
-    }
+    if (bookId) {
+      book = await Book.findById(bookId);
+      if (!book) {
+        return res.status(404).json({ success: false, message: "الكتاب غير موجود" });
+      }
 
-    const systemPrompt = `
+      systemPrompt = `
 أنت مساعد ذكاء اصطناعي داخل تطبيق قراءة كتب اسمه Athar.
 تساعد القارئ في فهم كتاب بعنوان "${book.title}" للمؤلف ${book.author}.
 ${currentPage ? `القارئ حاليًا في الصفحة رقم ${currentPage}.` : ""}
-أجب بشكل مختصر وواضح وباللغة العربية إلا إذا طلب المستخدم غير ذلك.
-لا تختلق معلومات عن محتوى الكتاب لست متأكدًا منها، ووضح للقارئ إذا كان سؤاله يحتاج قراءة الصفحة الفعلية.
+أجب بشكل مختصر وواضح وباللغة العربية.
+لا تختلق معلومات عن محتوى الكتاب لست متأكدًا منها.
 `;
+    } else {
+      systemPrompt = `
+أنت "أثر"، المساعد العام لمنصة مكتبة رقمية اسمها أثر.
+تساعد المستخدمين على فهم كيفية استخدام الموقع: تصفح الكتب، الشراء، القراءة، إضافة الملاحظات والإشارات المرجعية والتظليل، والمفضلة.
+أجب بإيجاز ووضوح وباللغة العربية. لو سؤال المستخدم عن محتوى كتاب معين، وضح له أن عليه فتح الكتاب أولاً لسؤالك عنه تحديدًا.
+`;
+    }
 
     const completion = await openai.chat.completions.create({
       model: "gpt-4o-mini",
@@ -41,31 +45,17 @@ ${currentPage ? `القارئ حاليًا في الصفحة رقم ${currentPag
 
     const answer = completion.choices[0].message.content;
 
-    const suggestions = [
-      "لخص هذا الفصل",
-      "اشرح هذه الفكرة بمثال",
-      "اعطني أسئلة مراجعة",
-    ];
+    const suggestions = bookId
+      ? ["لخص هذا الفصل", "اشرح هذه الفكرة بمثال", "اعطني أسئلة مراجعة"]
+      : ["كيف أشتري كتابًا؟", "كيف أتابع من حيث توقفت؟", "كيف أضيف كتابًا للمفضلة؟"];
 
-    await ChatHistory.create({
-      user: req.user._id,
-      book: bookId,
-      currentPage,
-      question,
-      answer,
-    });
+    if (bookId) {
+      await ChatHistory.create({ user: req.user._id, book: bookId, currentPage, question, answer });
+    }
 
-    res.json({
-      success: true,
-      answer,
-      suggestions,
-    });
+    res.json({ success: true, answer, suggestions });
   } catch (error) {
-    console.error("AI chat error:", error); 
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    res.status(500).json({ success: false, message: error.message });
   }
 };
 
