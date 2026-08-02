@@ -1,92 +1,82 @@
-# أثر (Athar) — Backend
+# Athar — Backend
 
-الخادم الخلفي (API) لمنصة "أثر" — مكتبة رقمية عربية لبيع وقراءة الكتب الإلكترونية بمساعدة الذكاء الاصطناعي.
+The backend for **Athar**, an Arabic digital library platform that enables users to browse, purchase, read, and manage e-books through a secure RESTful API.
 
-🔗 **الـ API منشور على**: https://athar-backend-xdye.onrender.com/
-🔗 **الموقع (Frontend)**: https://athar-lac-nine.vercel.app/
-
----
-
-## التقنيات المستخدمة
-
-- **Node.js** + **Express.js** — بناء الـ REST API
-- **MongoDB** + **Mongoose** — قاعدة البيانات
-- **JWT** — المصادقة وتسجيل الدخول
-- **bcryptjs** — تشفير كلمات المرور
-- **Multer** — استقبال الملفات المرفوعة
-- **Cloudinary** — تخزين سحابي دائم للصور وملفات PDF
-- **Stripe** — معالجة الدفع الإلكتروني
-- **OpenAI API** — تشغيل المساعد الذكي (اختياري، بديل احتياطي محلي عند التعطل)
+**Live API:** [https://athar-backend-xdye.onrender.com/](https://athar-backend-xdye.onrender.com/)
+**Frontend:** [https://athar-lac-nine.vercel.app/](https://athar-lac-nine.vercel.app/)
 
 ---
 
-## هيكلية المشروع
+## Overview
 
-```
+Athar Backend is responsible for handling all core platform operations, including:
+
+* User authentication and authorization
+* Book management
+* Secure online payments
+* User libraries and purchased books
+* Reviews and ratings
+* Reading progress and activity
+* AI assistant integration
+* File management for book covers and PDF files
+
+The system is designed with a modular architecture that separates responsibilities into controllers, models, routes, middleware, and utility modules, making the project easier to maintain and extend.
+
+---
+
+## Technologies
+
+* **Node.js** – JavaScript runtime
+* **Express.js** – REST API framework
+* **MongoDB** with **Mongoose** – Database and ODM
+* **JWT** – Authentication and authorization
+* **bcryptjs** – Password hashing
+* **Multer** – File upload handling
+* **Cloudinary** – Cloud storage for images and PDF files
+* **Stripe** – Online payment processing
+* **OpenAI API** – AI-powered assistant integration
+
+---
+
+## Project Structure
+
+```text
 src/
-├── config/          → إعدادات الاتصال (قاعدة البيانات، Cloudinary، OpenAI)
-├── controllers/     → منطق كل عملية (تسجيل، شراء، إدارة كتب...)
-├── models/          → نماذج قاعدة البيانات (User, Book, Order, Review...)
-├── routes/          → تعريف مسارات الـ API وربطها بالـ Controllers
-├── middleware/       → طبقات الحماية (تسجيل دخول، صلاحية أدمن، فحص الملكية)
-├── validators/       → التحقق من صحة المدخلات
-├── utils/            → دوال مساعدة (توليد التوكن، الرفع لـ Cloudinary)
-├── app.js            → تجميع كل الإعدادات والمسارات
-└── server.js          → نقطة تشغيل الخادم
+├── config/          # Application and service configurations
+├── controllers/     # Business logic for each API endpoint
+├── middleware/      # Authentication and authorization middleware
+├── models/          # MongoDB data models
+├── routes/          # API route definitions
+├── utils/           # Helper and utility functions
+├── validators/      # Request validation
+├── app.js           # Express application configuration
+└── server.js        # Application entry point
 ```
+
+### Directory Description
+
+| Folder           | Description                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| **config/**      | Contains configuration files for external services and database connections.                |
+| **controllers/** | Implements the business logic for handling API requests and responses.                      |
+| **middleware/**  | Provides reusable middleware such as authentication, authorization, and request processing. |
+| **models/**      | Defines the MongoDB schemas and data models used throughout the application.                |
+| **routes/**      | Organizes all REST API endpoints and connects them to their corresponding controllers.      |
+| **utils/**       | Includes reusable helper functions shared across the project.                               |
+| **validators/**  | Validates incoming request data before it reaches the business logic.                       |
+| **app.js**       | Configures the Express application, middleware, and API routes.                             |
+| **server.js**    | Starts the server and initializes the application.                                          |
 
 ---
 
-## الإعداد والتشغيل محليًا
+## Architecture
 
-### 1. تثبيت الاعتماديات
+The backend follows a layered architecture where:
 
-```bash
-npm install
-```
+* **Routes** receive incoming HTTP requests.
+* **Middleware** processes authentication and request validation.
+* **Controllers** implement the application's business logic.
+* **Models** interact with MongoDB using Mongoose.
+* **Utilities** provide shared helper functions used across multiple modules.
 
-### 2. إنشاء ملف `.env` بجذر المشروع
-
-```env
-PORT=5000
-MONGO_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/athar
-JWT_SECRET=<نص سري عشوائي طويل>
-
-STRIPE_SECRET_KEY=sk_test_...
-STRIPE_WEBHOOK_SECRET=whsec_...
-
-CLOUDINARY_CLOUD_NAME=<اسم حساب Cloudinary>
-CLOUDINARY_API_KEY=<مفتاح Cloudinary>
-CLOUDINARY_API_SECRET=<سر Cloudinary>
-
-OPENAI_API_KEY=sk-...
-
-CLIENT_URL=http://localhost:5173
-```
-
-### 3. تشغيل الخادم
-
-```bash
-npm run dev
-```
-
-الخادم بيشتغل افتراضيًا على `http://localhost:5000`.
-
----
-
-## أهم قواعد العمل (Business Rules) 
-
-1. **الكتاب المجاني**: قراءة وتحميل مفتوحان للجميع.
-2. **الكتاب المدفوع**: يتطلب شراء ناجح (`purchasedBooks`) قبل القراءة أو التحميل — محمي بـ middleware اسمه `checkOwnership`.
-3. **حذف كتاب أو مستخدم**: يحذف تلقائيًا كل البيانات المرتبطة (تقييمات، ملاحظات، إشارات، تظليلات) — عدا الطلبات (Orders) التي تبقى كسجل مالي مع لقطة (Snapshot) من بيانات الكتاب وقت الشراء.
-4. **"الأكثر شهرة"**: مبني على متوسط التقييمات (`rating`)، يُحسب تلقائيًا بعد كل تقييم جديد.
-5. **"الأكثر قراءة"**: مبني على عدد المستخدمين الفريدين الذين بدأوا قراءة الكتاب (`readsCount`)، يزيد مرة واحدة فقط لكل مستخدم لكل كتاب.
-6. **"المميزة"**: علامة يدوية يضعها الأدمن على أي كتاب (`isFeatured`).
-
----
-
-## ملاحظات تقنية مهمة
-
-- الخادم يستخدم `express.raw()` لمسار الـ Webhook قبل `express.json()` — ترتيب لا يجوز تغييره، وإلا يفشل التحقق من توقيع Stripe.
-- الملفات المرفوعة (صور، PDF) تُخزَّن مباشرة على Cloudinary عبر الذاكرة (Multer memoryStorage)، لا تُحفظ على قرص الخادم إطلاقًا — لتفادي فقدانها عند كل نشر جديد.
-- الحد الأقصى لحجم الملف المرفوع محدود بخطة Cloudinary المستخدمة (10 ميجابايت بالخطة المجانية).
+This separation of concerns improves code readability, maintainability, and scalability as the project grows.
